@@ -1,0 +1,45 @@
+name: CI — R CMD Check + Demo
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  r-check:
+    name: R pipeline check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.3'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev
+
+      - name: Install R packages
+        run: |
+          install.packages(c("drc", "ggplot2", "pheatmap", "dplyr",
+                             "tidyr", "readr", "ggrepel", "RColorBrewer",
+                             "optparse", "yaml", "scales", "tibble",
+                             "BiocManager"), repos = "https://cloud.r-project.org")
+          BiocManager::install(c("DESeq2", "apeglm"), ask = FALSE)
+        shell: Rscript {0}
+
+      - name: Lint R files
+        run: |
+          if (!requireNamespace("lintr", quietly = TRUE))
+            install.packages("lintr")
+          lintr::lint_dir("R/")
+        shell: Rscript {0}
+        continue-on-error: true
+
+      - name: Run demo pipeline
+        run: Rscript scripts/run_demo.R

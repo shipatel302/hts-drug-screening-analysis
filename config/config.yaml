@@ -1,0 +1,71 @@
+# config/config.yaml
+# HTS Drug Screening Analysis — Pipeline Configuration
+
+# ── Data inputs ───────────────────────────────────────────────────────────────
+data:
+  screening_dir:   "data/screening"      # Raw plate reader exports (.csv per plate)
+  rnaseq_dir:      "data/rnaseq"         # featureCounts matrix or DESeq2 results
+  proteomics_dir:  "data/proteomics"     # MaxQuant proteinGroups.txt (LFQ)
+  metadata:        "data/metadata.tsv"   # Sample metadata for DESeq2
+
+# ── Assay controls ────────────────────────────────────────────────────────────
+controls:
+  positive: "DMSO"           # Positive control well label
+  negative: "Staurosporine"  # Negative control well label (or known active)
+  vehicle:  "DMSO_0.1pct"
+
+# ── Plate QC thresholds ───────────────────────────────────────────────────────
+qc:
+  z_prime_threshold:  0.5     # Z' ≥ 0.5 = acceptable assay
+  ssmd_threshold:     3.0     # |SSMD| ≥ 3 = strong separation
+  cv_max_pct:         15      # Max % CV within control replicates
+  flag_outliers:      true    # Flag 3-sigma outlier wells
+
+# ── Dose-response fitting ─────────────────────────────────────────────────────
+dose_response:
+  model:      "LL.4"    # LL.4 = 4-parameter log-logistic (Hill equation)
+                        # LL.5 = 5-parameter (asymmetric)
+  ci_level:   0.95      # 95% confidence intervals on IC50
+  robust:     true      # Use robust fitting (handles outliers)
+  units:      "uM"      # Concentration units for plots
+  normalize:  true      # Normalize to % inhibition vs controls
+
+# ── Hit identification ────────────────────────────────────────────────────────
+hits:
+  ic50_max_uM:        10.0    # IC50 ≤ 10 µM
+  efficacy_min_pct:   50.0    # Max inhibition ≥ 50%
+  hill_slope_range:   [0.5, 5.0]   # Reasonable Hill slope bounds
+  r_squared_min:      0.85    # Goodness-of-fit threshold
+  require_ci:         true    # Require non-overlapping 95% CI
+
+# ── Omics integration ─────────────────────────────────────────────────────────
+integration:
+  deg_alpha:      0.05    # FDR threshold for DEGs
+  lfc_threshold:  1.0     # |log2FC| threshold
+  lfq_min_ratio:  1.5     # Min LFQ fold-change (proteomics)
+  lfq_fdr:        0.05
+  pathway_db:     "KEGG"  # "KEGG" | "Reactome" | "GO"
+  target_genes:           # Known PROTAC/molecular glue target genes
+    - IKZF1
+    - IKZF3
+    - GSPT1
+    - BRD4
+    - BTK
+    - BCL2
+
+# ── Prioritization weights ────────────────────────────────────────────────────
+prioritization:
+  top_n: 20
+  weights:
+    ic50_score:        0.30   # Lower IC50 = higher score
+    efficacy_score:    0.20   # Max inhibition
+    selectivity_score: 0.15   # Ratio vs off-target assay
+    deg_overlap:       0.20   # Overlap with transcriptomic signature
+    protein_overlap:   0.15   # Overlap with proteomic signature
+
+# ── Output ────────────────────────────────────────────────────────────────────
+output:
+  plots:  true
+  tables: true
+  report: true
+  format: "html"    # "html" | "pdf"

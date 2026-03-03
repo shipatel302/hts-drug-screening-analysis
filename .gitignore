@@ -1,0 +1,14 @@
+# Data and results
+data/
+results/
+*.rds
+*.RData
+*.Rhistory
+
+# R
+.Rproj.user/
+renv/library/
+
+# OS
+.DS_Store
+Thumbs.db
